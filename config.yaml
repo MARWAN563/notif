@@ -1,0 +1,18 @@
+gmail:
+    credentials_path: credentials.json
+    check_interval: 60
+  
+notifications:
+    email:
+      enabled: true
+      to_email: "your_email@example.com"
+      smtp_server: "smtp.gmail.com"
+      smtp_port: 587
+    telegram:
+      enabled: true
+      chat_id: "123456789"
+  
+keywords:
+    - suspended
+    - stopped
+    - disabled
