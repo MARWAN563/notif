@@ -6,7 +6,7 @@ An automated monitoring system that continuously checks Gmail for Google Ads not
 
 -   **Gmail Monitoring**: Continuously polls Gmail for new messages from Google Ads.
 -   **Message Analysis**: Detects keywords related to account suspensions or stoppages.
--   **Notification System**: Sends alerts via WhatsApp and/or Telegram with account details.
+-   **Notification System**: Sends alerts via Email and/or Telegram with account details.
 -   **State Management**: Tracks last checked timestamp and logs notifications to prevent duplicates.
 -   **Configurable**: Easy to configure via `config.yaml` and environment variables.
 
@@ -14,8 +14,8 @@ An automated monitoring system that continuously checks Gmail for Google Ads not
 
 1.  [Installation](#installation)
 2.  [Configuration](#configuration)
-    *   [Gmail API Setup](#gmail-api-setup)
-    *   [Twilio WhatsApp Setup](#twilio-whatsapp-setup)
+    *   [Gmail API Setup (for reading emails)](#gmail-api-setup-for-reading-emails)
+    *   [Email Notifier Setup (for sending alerts)](#email-notifier-setup-for-sending-alerts)
     *   [Telegram Bot Setup](#telegram-bot-setup)
     *   [.env File](#env-file)
     *   [config.yaml File](#configyaml-file)
@@ -54,35 +54,24 @@ An automated monitoring system that continuously checks Gmail for Google Ads not
 
 ## 2. Configuration
 
-Before running the application, you need to set up credentials for Gmail, WhatsApp (via Twilio), and Telegram.
+Before running the application, you need to set up credentials for Gmail (for both reading and sending), and Telegram.
 
-### Gmail API Setup
+### Gmail API Setup (for reading emails)
 
 To enable the application to read your Gmail, you need to set up a Google Cloud Project and obtain `credentials.json`.
 
-1.  **Go to the Google Cloud Console:** [console.cloud.google.com](https://console.cloud.google.com/)
-2.  **Create a new project** or select an existing one.
-3.  **Enable the Gmail API:**
-    *   In the search bar, search for "Gmail API" and select it.
-    *   Click "Enable".
-4.  **Create OAuth 2.0 Client ID credentials:**
-    *   Navigate to "APIs & Services" > "Credentials".
-    *   Click "CREATE CREDENTIALS" > "OAuth client ID".
-    *   Choose "Desktop app" as the application type.
-    *   Give it a name (e.g., "Gmail Monitor Desktop App").
-    *   Click "Create".
-    *   **Download the `client_secret.json` file.** Rename this file to `credentials.json` and place it in the root directory of this project (`gmail-ads-monitor/`).
-5.  **First Run Authorization:** The first time you run the script, a browser window will open asking you to authorize access to your Gmail account. After authorization, a `token.pickle` file will be created to store your credentials securely for future runs.
+For detailed instructions, please see the `steps.md` file. A `credentials.json.example` file is also provided to show the expected structure.
 
-### Twilio WhatsApp Setup
+### Email Notifier Setup (for sending alerts)
 
-To send WhatsApp notifications, you need a Twilio account and a WhatsApp-enabled phone number.
+For sending email notifications, you'll need to use a Gmail account (preferably a different one than the one you are monitoring) and generate an "App Password".
 
-1.  **Create a Twilio Account:** [twilio.com](https://www.twilio.com/try-twilio)
-2.  **Get a WhatsApp-enabled Twilio number:** Follow Twilio's guide to enable WhatsApp on a Twilio number or use the Twilio Sandbox for WhatsApp for testing.
-3.  **Find your Account SID and Auth Token:** These can be found on your Twilio Console dashboard.
-4.  **Update your `.env` file** (see below) with `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_WHATSAPP_FROM` (your Twilio WhatsApp number, e.g., `whatsapp:+14155238886`).
-5.  **Important:** Ensure you have accepted the Twilio WhatsApp Business API Terms of Service.
+1.  **Enable 2-Step Verification** for the Gmail account you want to send alerts from.
+2.  **Generate an App Password:**
+    *   Go to your Google Account settings: [myaccount.google.com/security](https://myaccount.google.com/security)
+    *   Under "Signing in to Google", click on "App passwords".
+    *   Select "Mail" for the app and "Other (Custom name)" for the device. Give it a name like "Gmail Ads Monitor".
+    *   Google will generate a 16-character password. **Copy this password.** You will need it for the `.env` file.
 
 ### Telegram Bot Setup
 
@@ -104,13 +93,21 @@ Create a file named `.env` in the root directory of the project, next to `.env.e
 
 ```ini
 # .env
+# --- Gmail API for Reading Emails ---
 GMAIL_CREDENTIALS_PATH=credentials.json
-TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-TWILIO_AUTH_TOKEN=your_auth_token
-TWILIO_WHATSAPP_FROM=whatsapp:+14155238886 # Your Twilio WhatsApp number
-WHATSAPP_TO_NUMBER=+1234567890 # The number to receive WhatsApp alerts (E.164 format)
+
+# --- SMTP for Sending Email Alerts ---
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+SMTP_EMAIL=your_sending_gmail@gmail.com
+SMTP_PASSWORD=your_16_character_app_password
+EMAIL_TO=recipient_email@example.com # Where you want to receive alerts
+
+# --- Telegram (Optional) ---
 TELEGRAM_BOT_TOKEN=YOUR_TELEGRAM_BOT_TOKEN
 TELEGRAM_CHAT_ID=YOUR_TELEGRAM_CHAT_ID
+
+# --- General Settings ---
 CHECK_INTERVAL=60 # Interval in seconds to check for new emails (default: 60)
 ```
 
@@ -124,9 +121,11 @@ gmail:
   check_interval: 60
 
 notifications:
-  whatsapp:
+  email:
     enabled: true
-    to_number: "+1234567890" # Default, can be overridden by WHATSAPP_TO_NUMBER in .env
+    to_email: "your_email@example.com"
+    smtp_server: "smtp.gmail.com"
+    smtp_port: 587
   telegram:
     enabled: true
     chat_id: "123456789" # Default, can be overridden by TELEGRAM_CHAT_ID in .env
@@ -139,7 +138,7 @@ keywords:
   - policy violation
   - account closed
 ```
-**Note:** Values in `.env` will override values in `config.yaml` for shared settings like `CHECK_INTERVAL`, `WHATSAPP_TO_NUMBER`, and `TELEGRAM_CHAT_ID`.
+**Note:** Values in `.env` will override values in `config.yaml` for shared settings.
 
 ## 3. Running the Application
 
@@ -180,6 +179,8 @@ gmail-ads-monitor/
 ├── .env.example                # Example environment variables
 ├── .gitignore                  # Files to ignore in Git
 ├── README.md                   # Project documentation
+├── steps.md                    # Detailed steps to get credentials.json
+├── credentials.json.example    # Example of credentials.json
 ├── modules/
 │   ├── __init__.py
 │   ├── gmail_fetcher.py        # Handles Gmail API interaction
@@ -187,13 +188,13 @@ gmail-ads-monitor/
 │   └── state_manager.py        # Manages application state (last checked timestamp, notifications)
 ├── notifiers/
 │   ├── __init__.py
-│   ├── whatsapp.py             # Handles WhatsApp notifications via Twilio
+│   ├── email.py                # Handles Email notifications
 │   ├── telegram.py             # Handles Telegram notifications via Telegram Bot API
 │   └── formatter.py            # Formats alert messages
 ├── tests/
 │   ├── test_gmail_fetcher.py   # Unit tests for GmailFetcher (mocked)
 │   ├── test_analyzer.py        # Unit tests for MessageAnalyzer
-│   ├── test_notifiers.py       # Unit tests for Notifiers (formatter)
+│   └── test_notifiers.py       # Unit tests for Notifiers (formatter)
 └── logs/
     └── .gitkeep                # Ensures 'logs' directory is tracked by Git
 ```
@@ -201,7 +202,9 @@ gmail-ads-monitor/
 ## 6. Troubleshooting
 
 *   **Gmail API Authorization Error**: Ensure `credentials.json` is correctly placed and you have authorized the app through the browser. Delete `token.pickle` to force re-authorization.
-*   **Twilio Errors**: Double-check your `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`, and `WHATSAPP_TO_NUMBER` in your `.env` file. Ensure your Twilio number is WhatsApp-enabled.
+*   **Email Sending Errors**:
+    *   Ensure you have generated and are using an "App Password" for `SMTP_PASSWORD` in your `.env` file, not your regular Gmail password.
+    *   Double-check your `SMTP_EMAIL` and `EMAIL_TO` addresses.
 *   **Telegram Errors**: Verify `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in your `.env` file. Ensure your bot is started and you have sent it a message.
 *   **Missing Dependencies**: Run `pip install -r requirements.txt`.
 *   **Configuration Overrides**: Remember that environment variables in `.env` take precedence over settings in `config.yaml`.

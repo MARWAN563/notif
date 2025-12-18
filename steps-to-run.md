@@ -37,17 +37,7 @@ This guide provides the essential steps to get the Gmail Google Ads Account Moni
 
 ### Step 3.1: Set up Gmail API for Reading Emails
 
-You need to authorize the application to read your Gmail inbox.
-
-1.  **Go to the Google Cloud Console:** [console.cloud.google.com](https://console.cloud.google.com/)
-2.  **Create a new project.**
-3.  **Enable the Gmail API.**
-4.  **Create OAuth 2.0 Credentials:**
-    *   Go to "APIs & Services" > "Credentials".
-    *   Click "CREATE CREDENTIALS" > "OAuth client ID".
-    *   Select "Desktop app" as the application type.
-    *   Click "Create".
-    *   **Download the `client_secret.json` file, rename it to `credentials.json`, and place it in the project's root directory.**
+You need to authorize the application to read your Gmail inbox. For a detailed guide on this process, please refer to the `steps.md` file. A `credentials.json.example` file is also provided to show the expected structure of the final `credentials.json` file.
 
 ### Step 3.2: Set up Gmail for Sending Email Alerts
 
